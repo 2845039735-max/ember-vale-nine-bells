@@ -67,13 +67,23 @@ house(4480,2820,140,105,'#c98a2d','Chandlery');house(4250,3080,150,105,'#8c4a6b'
 house(3950,820,140,105,'#44557a','Observatory Lodge');house(3200,2520,130,95,'#3e7d8c','Ferryman Hut');
 let TREES=[];const FLOWERS=[],ROCKS=[],GRASS=[];
 function scatter(list,n,fn){for(let i=0;i<n;i++)list.push(fn())}
-scatter(TREES,420,()=>{const zones=[[2150,1150,650],[1500,1500,700],[3600,1500,800],[900,1800,600],[4400,1400,600],[2600,3200,900]];
+scatter(TREES,760,()=>{const zones=[[2150,1150,650],[1500,1500,700],[3600,1500,800],[900,1800,600],[4400,1400,600],[2600,3200,900]];
  const z=zones[Math.floor(rng()*zones.length)];const a=rng()*TAU,d=Math.sqrt(rng())*z[2];
  return{x:clamp(z[0]+Math.cos(a)*d,60,WORLD.w-60),y:clamp(z[1]+Math.sin(a)*d*.75,60,WORLD.h-60),s:rr(.75,1.5),pine:rng()<.62,hue:rr(-14,18)}});
 TREES=TREES.filter(t=>LANDMARKS.every(l=>Math.hypot(t.x-l.x,t.y-l.y)>240)&&Math.hypot(t.x-2250,t.y-1220)>230&&Math.hypot(t.x-3400,t.y-1050)>340);
-scatter(FLOWERS,700,()=>({x:rr(60,WORLD.w-60),y:rr(60,WORLD.h-60),c:['#ffd166','#ff8fab','#cdb4db','#ffffff','#ffb703'][Math.floor(rng()*5)],s:rr(2,4.5)}));
-scatter(ROCKS,150,()=>({x:rr(60,WORLD.w-60),y:rr(60,WORLD.h-60),s:rr(8,30),r:rng()*TAU}));
-scatter(GRASS,900,()=>({x:rr(40,WORLD.w-40),y:rr(40,WORLD.h-40),s:rr(6,14),lean:rr(-4,4)}));
+scatter(FLOWERS,1500,()=>({x:rr(60,WORLD.w-60),y:rr(60,WORLD.h-60),c:['#ffd166','#ff8fab','#cdb4db','#ffffff','#ffb703'][Math.floor(rng()*5)],s:rr(2,4.5)}));
+scatter(ROCKS,280,()=>({x:rr(60,WORLD.w-60),y:rr(60,WORLD.h-60),s:rr(8,30),r:rng()*TAU}));
+scatter(GRASS,2400,()=>({x:rr(40,WORLD.w-40),y:rr(40,WORLD.h-40),s:rr(6,14),lean:rr(-4,4)}));
+const PATCHES=[],BUSHES=[],TUFTS=[];
+scatter(PATCHES,650,()=>({x:rr(0,WORLD.w),y:rr(0,WORLD.h),rx:rr(50,190),ry:rr(24,80),
+ c:['rgba(255,246,190,.10)','rgba(38,92,44,.13)','rgba(140,190,96,.16)','rgba(210,190,120,.10)'][Math.floor(rng()*4)]}));
+scatter(BUSHES,420,()=>({x:rr(50,WORLD.w-50),y:rr(50,WORLD.h-50),s:rr(.7,1.5),hue:rr(-12,16)}));
+scatter(TUFTS,900,()=>({x:rr(30,WORLD.w-30),y:rr(30,WORLD.h-30),s:rr(10,22),c:rng()<.5?'rgba(52,110,52,.55)':'rgba(150,190,90,.5)'}));
+const LANTERNS=[];
+ROADS.forEach(road=>{for(let i=0;i<road.length-1;i++){const a=road[i],b=road[i+1];
+ const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.floor(d/340);
+ for(let k=1;k<=n;k++){const t=k/(n+1),side=(k%2?1:-1)*44;
+  LANTERNS.push({x:a[0]+(b[0]-a[0])*t+side,y:a[1]+(b[1]-a[1])*t+side*.4})}}});
 const STARS=[];scatter(STARS,24,()=>({x:rr(250,WORLD.w-250),y:rr(250,WORLD.h-250),got:false,bob:rng()*TAU}));
 const CHESTS=[[620,2380],[1620,1820],[2280,980],[3050,2050],[4120,640],[4620,2620]].map(p=>({x:p[0],y:p[1],opened:false}));
 const HERBS=[];for(let i=0;i<9;i++)HERBS.push({x:1350+rr(-260,260),y:2950+rr(-170,170),got:false});
@@ -112,6 +122,7 @@ const P={x:900,y:2620,vx:0,vy:0,face:1,hp:10,maxhp:10,stam:100,speed:0,mounted:f
 const HORSE={x:1120,y:2830,face:-1,step:0,name:'Biscuit'};
 const keys={},mouse={x:W/2,y:H/2,down:false};
 let cam={x:P.x,y:P.y};
+let ZOOM=.66; /* presentation: pulled-back camera so the vale reads as a world */
 const particles=[];
 function say(t,sec){S.msg=t;S.msgT=sec||4}
 function banner(t){S.banner=t;S.bannerT=3.2}
@@ -175,7 +186,7 @@ function toggleMount(){
  if(dist(P,HORSE)<120){P.mounted=true;sfx.neigh();say('Mounted! Biscuit gallops — hold SHIFT to spur. F to dismount.',4)}
  else say('Biscuit is '+(Math.round(dist(P,HORSE)/10))+' paces away — see the horse marker on the minimap.',3)}
 function attack(){if(P.swing>0||S.mode!=='play')return;P.swing=.28;sfx.swing();
- const mx=cam.x-W/2+mouse.x,my=cam.y-H/2+mouse.y;P.face=mx>=P.x?1:-1;P.angle=Math.atan2(my-P.y,mx-P.x);
+ const mx=cam.x+(mouse.x-W/2)/ZOOM,my=cam.y+(mouse.y-H/2)/ZOOM;P.face=mx>=P.x?1:-1;P.angle=Math.atan2(my-P.y,mx-P.x);
  SLIMES.forEach(s=>{if(!s.dead&&dist(P,s)<118){s.hp--;s.hit=.25;sfx.hit();burst(s.x,s.y-16,'#7ee787',16,110);
    s.x+=(s.x-P.x)*.35;s.y+=(s.y-P.y)*.35;
    if(s.hp<=0){s.dead=true;S.coins+=8;sfx.coin();burst(s.x,s.y-16,'#b7f0ad',34,150);
@@ -199,7 +210,7 @@ function update(dt){
  if(S.mode!=='play'){cam.x=lerp(cam.x,P.x,.06);cam.y=lerp(cam.y,P.y,.06);return}
  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
  let dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
- if(mouse.down&&mouse.y<H-90){const mx=cam.x-W/2+mouse.x,my=cam.y-H/2+mouse.y;
+ if(mouse.down&&mouse.y<H-90){const mx=cam.x+(mouse.x-W/2)/ZOOM,my=cam.y+(mouse.y-H/2)/ZOOM;
    const d=Math.hypot(mx-P.x,my-P.y);if(d>46){dx=(mx-P.x)/d;dy=(my-P.y)/d}}
  const moving=dx||dy;
  const sprint=(keys.shift)&&P.stam>2;
@@ -213,7 +224,7 @@ function update(dt){
  }else{P.speed=0;P.stam=Math.min(100,P.stam+dt*16)}
  if(P.mounted){HORSE.x=P.x;HORSE.y=P.y;HORSE.face=P.face;HORSE.step=P.step}
  if(P.swing>0)P.swing-=dt;if(P.hurt>0)P.hurt-=dt;
- cam.x=lerp(cam.x,P.x,.12);cam.y=lerp(cam.y,P.y,.12);
+ const _ct=S.camLock||P;cam.x=lerp(cam.x,_ct.x,.12);cam.y=lerp(cam.y,_ct.y,.12);
  /* pickups */
  HERBS.forEach(h=>{if(!h.got&&dist(P,h)<52){h.got=true;sfx.pick();burst(h.x,h.y-14,'#ffd166',18,90);
    if(S.quest===1){S.herbs++;say('Sunherb gathered ('+Math.min(S.herbs,5)+'/5)',3);
@@ -235,20 +246,22 @@ function update(dt){
 }
 /* ---------- drawing helpers ---------- */
 const sx=x=>x-cam.x+W/2, sy=y=>y-cam.y+H/2;
-function onScreen(x,y,m){const a=sx(x),b=sy(y);return a>-m&&a<W+m&&b>-m&&b<H+m}
+function onScreen(x,y,m){const a=(sx(x)-W/2)*ZOOM+W/2,b=(sy(y)-H/2)*ZOOM+H/2;return a>-m&&a<W+m&&b>-m&&b<H+m}
 function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()}
 function roundRect(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function text(t,x,y,size,c,align,weight){ctx.font=(weight||'600')+' '+size+'px Georgia,serif';
  ctx.textAlign=align||'left';ctx.fillStyle='rgba(20,16,8,.55)';ctx.fillText(t,x+1.5,y+1.5);
  ctx.fillStyle=c;ctx.fillText(t,x,y)}
-function label(t,x,y){ctx.font='700 15px Georgia,serif';const w=ctx.measureText(t).width+22;
- roundRect(x-w/2,y-16,w,24,12,'rgba(24,30,24,.72)');ctx.strokeStyle='rgba(255,209,102,.65)';
- ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-w/2,y-16,w,24,12);ctx.stroke();
- text(t,x,y+1,15,'#ffe9b8','center','700')}
+function label(t,x,y){ctx.font='700 17px Georgia,serif';const w=ctx.measureText(t).width+20;
+ roundRect(x-w/2,y-17,w,25,12,'rgba(24,30,24,.66)');ctx.strokeStyle='rgba(255,209,102,.5)';
+ ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-w/2,y-17,w,25,12);ctx.stroke();
+ text(t,x,y+1,17,'#ffe9b8','center','700')}
 
 function drawTerrain(){
  /* base meadow with large soft biome patches */
- ctx.fillStyle='#79a85b';ctx.fillRect(0,0,W,H);
+ const EX=W/2-W/(2*ZOOM)-80,EY=H/2-H/(2*ZOOM)-80,EW=W/ZOOM+160,EH=H/ZOOM+160;
+ ctx.fillStyle='#79a85b';ctx.fillRect(EX,EY,EW,EH);
+ PATCHES.forEach(p=>{if(onScreen(p.x,p.y,260))ellipse(sx(p.x),sy(p.y),p.rx,p.ry,p.c)});
  const patches=[[2150,1150,760,560,'#4e7d4a'],[1150,620,700,520,'#dfe9ec'],[2750,2550,900,620,'#8fbf6f'],
   [4350,2700,800,620,'#c2b280'],[3400,950,760,540,'#6d9a5e'],[900,2650,760,560,'#8ab56a'],
   [4050,720,680,500,'#7d9b76'],[1750,800,560,460,'#5d8a58'],[2550,1850,700,520,'#93b96b']];
@@ -282,7 +295,7 @@ function drawTerrain(){
      ctx.beginPath();ctx.moveTo(x-42+i*14,y-130);ctx.quadraticCurveTo(x-30+i*12,y,x-46+i*15,y+148);ctx.stroke()}
    ellipse(x,y+150,90,26,'rgba(255,255,255,.55)')}
  /* sea edge by harbour */
- if(onScreen(5050,2800,700)){ctx.fillStyle='#357d99';ctx.fillRect(sx(4920),0,W,H);
+ if(onScreen(5050,2800,700)){ctx.fillStyle='#357d99';ctx.fillRect(sx(4920),EY,W/ZOOM,EH);
    ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=2;
    for(let i=0;i<12;i++){const yy=(i*83+S.time*18)%H;ctx.beginPath();
      ctx.moveTo(sx(4940),yy);ctx.quadraticCurveTo(sx(5050),yy-12,W,yy);ctx.stroke()}}
@@ -307,6 +320,22 @@ function drawTerrain(){
  ROCKS.forEach(r=>{if(!onScreen(r.x,r.y,60))return;const x=sx(r.x),y=sy(r.y);
    ellipse(x,y+r.s*.3,r.s,r.s*.42,'rgba(0,0,0,.16)');ellipse(x,y,r.s,r.s*.72,'#8d99a3');
    ellipse(x-r.s*.25,y-r.s*.22,r.s*.55,r.s*.36,'#aeb9c1')});
+ TUFTS.forEach(g=>{if(!onScreen(g.x,g.y,40))return;const x=sx(g.x),y=sy(g.y);
+   ellipse(x,y,g.s,g.s*.38,g.c);ellipse(x+g.s*.5,y+3,g.s*.6,g.s*.26,g.c)});
+ BUSHES.forEach(b=>{if(!onScreen(b.x,b.y,80))return;const x=sx(b.x),y=sy(b.y),s=b.s;
+   ellipse(x,y+8*s,30*s,9*s,'rgba(0,0,0,.18)');
+   [[-18,0,20],[16,2,22],[0,-14,26]].forEach(c=>
+     ellipse(x+c[0]*s,y+c[1]*s,c[2]*s,c[2]*.74*s,`hsl(${108+b.hue} 40% ${30+((b.x+b.y)%8)}%)`));
+   ellipse(x-8*s,y-20*s,10*s,6*s,'rgba(255,255,220,.25)')});
+ /* roadside lanterns: glow sells dusk, posts sell the road network */
+ LANTERNS.forEach(l=>{if(!onScreen(l.x,l.y,90))return;const x=sx(l.x),y=sy(l.y);
+   ellipse(x,y+4,16,5,'rgba(0,0,0,.2)');
+   ctx.strokeStyle='#4a3520';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y+4);ctx.lineTo(x,y-52);ctx.stroke();
+   const g=ctx.createRadialGradient(x,y-60,2,x,y-60,52);
+   g.addColorStop(0,'rgba(255,216,130,.9)');g.addColorStop(1,'rgba(255,190,80,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y-60,52,0,TAU);ctx.fill();
+   roundRect(x-8,y-72,16,22,5,'#ffd166');ctx.strokeStyle='#6b4226';ctx.lineWidth=2;
+   ctx.strokeRect(x-8,y-72,16,22)});
 }
 function drawTree(t){const x=sx(t.x),y=sy(t.y),s=t.s;
  ellipse(x,y+6,30*s,10*s,'rgba(0,0,0,.2)');
@@ -328,7 +357,7 @@ function drawBuilding(b){const x=sx(b.x),y=sy(b.y);
  roundRect(x-17,y+b.h/2-52,34,52,14,'#6b4226');
  [[-b.w/4,-8],[b.w/4,-8]].forEach(p=>{roundRect(x+p[0]-16,y+p[1]-16,32,32,5,'#ffe6a3');
    ctx.strokeStyle='#8a5a34';ctx.strokeRect(x+p[0]-16,y+p[1]-16,32,32)});
- if(b.name)label(b.name,x,y-b.h/2-72)}
+}
 function drawLandmarkProps(){
  /* windmill */
  if(onScreen(1550,1950,460)){const x=sx(1550),y=sy(1950);
@@ -372,7 +401,7 @@ function drawLandmarkProps(){
    ctx.quadraticCurveTo(x-38+sway,y-58,x+sway,y-64);
    ctx.quadraticCurveTo(x+38+sway,y-58,x+42+sway,y+6);ctx.closePath();ctx.fill();
    ellipse(x+sway,y+10,46,10,'#c9932b');ellipse(x-14+sway,y-36,10,20,'rgba(255,255,255,.45)');
-   label('Shrine of Nine Bells',x,y-224)}
+   label('Shrine of Nine Bells',x,y-252)}
  /* observatory dome */
  if(onScreen(4050,720,480)){const x=sx(4050),y=sy(720);
    ellipse(x,y+84,110,24,'rgba(0,0,0,.2)');
@@ -400,6 +429,14 @@ function drawLandmarkProps(){
      const g=ctx.createRadialGradient(a,b,2,a,b,44);g.addColorStop(0,'rgba(255,214,120,.95)');
      g.addColorStop(1,'rgba(255,214,120,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(a,b,44,0,TAU);ctx.fill();
      ellipse(a,b,10,13,'#ffd166')}
+   [[-320,90],[-270,120],[300,110],[360,80],[-90,190],[140,200]].forEach((c,i)=>{
+     const a=x+c[0],b=y+c[1];ellipse(a,b+16,30,9,'rgba(0,0,0,.2)');
+     if(i%2){roundRect(a-24,b-24,48,42,5,'#a9744a');ctx.strokeStyle='#7a4a2b';ctx.lineWidth=3;
+       ctx.strokeRect(a-24,b-24,48,42);ctx.beginPath();ctx.moveTo(a-24,b-24);ctx.lineTo(a+24,b+18);
+       ctx.moveTo(a+24,b-24);ctx.lineTo(a-24,b+18);ctx.stroke()}
+     else{ellipse(a,b,22,26,'#8a5a34');ellipse(a,b-22,22,8,'#a9744a');
+       ctx.strokeStyle='#5b3a22';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a-22,b-8);ctx.lineTo(a+22,b-8);
+       ctx.moveTo(a-22,b+10);ctx.lineTo(a+22,b+10);ctx.stroke()}});
    label('Lanternport Harbour',x,y-218)}
  if(onScreen(900,2650,620))label('Emberwick Village',sx(900),sy(2650)-300);
  if(onScreen(2150,1150,520))label('Pinewatch Forest',sx(2150),sy(1150)-190);
@@ -459,7 +496,7 @@ function drawHorse(x,y,face,step,rider){
  /* saddle blanket */
  roundRect(x-34,y-78-bob,68,34,9,'#b8543e');roundRect(x-26,y-84-bob,52,18,8,'#6b4226');
  if(rider)drawFigure(x,y-58-bob,'#1d7874',face,step*.4,1.02);
- else label('Biscuit · press F to ride',x,y-150)}
+ else label('Biscuit · F',x,y-150)}
 function drawWorld(){
  drawTerrain();drawLandmarkProps();
  /* quest target beacon + route dots in world */
@@ -487,7 +524,7 @@ function drawWorld(){
    ellipse(x,y+16,40,11,'rgba(0,0,0,.22)');roundRect(x-34,y-22,68,40,7,'#7a4a2b');
    ctx.fillStyle=c.opened?'#5b3a22':'#96603a';ctx.beginPath();
    ctx.arc(x,y-22,34,Math.PI,0);ctx.fill();roundRect(x-7,y-30,14,22,4,'#ffd166');
-   if(!c.opened)label('Treasure chest · E',x,y-78)});
+   if(!c.opened&&dist(P,c)<330)label('Chest · E',x,y-78)});
  BRAZIERS.forEach(b=>{if(!onScreen(b.x,b.y,140))return;const x=sx(b.x),y=sy(b.y);
    ellipse(x,y+18,46,13,'rgba(0,0,0,.22)');
    ctx.fillStyle='#5d6670';ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.lineTo(x-34,y-34);
@@ -502,13 +539,13 @@ function drawWorld(){
      ctx.quadraticCurveTo(x+14,y-84*fl,x+24,y-38);ctx.closePath();ctx.fill();
      ctx.fillStyle='#ffd166';ctx.beginPath();ctx.moveTo(x-12,y-38);
      ctx.quadraticCurveTo(x,y-76*fl,x+12,y-38);ctx.closePath();ctx.fill()}
-   label(b.name+(b.lit?' · lit ✓':' · press E'),x,y-142)});
+   if(dist(P,b)<520)label(b.name+(b.lit?' ✓':' · E'),x,y-142)});
  /* y-sorted actors + trees + buildings */
  const drawables=[];
  TREES.forEach(t=>{if(onScreen(t.x,t.y,180))drawables.push({y:t.y,f:()=>drawTree(t)})});
  BUILDINGS.forEach(b=>{if(onScreen(b.x,b.y,320))drawables.push({y:b.y+b.h/2,f:()=>drawBuilding(b)})});
  NPCS.forEach(n=>{if(onScreen(n.x,n.y,200))drawables.push({y:n.y,
-   f:()=>drawFigure(sx(n.x),sy(n.y),n.color,n.face,n.step,.92,dist(P,n)<330?n.name:null,n.role)})});
+   f:()=>drawFigure(sx(n.x),sy(n.y),n.color,n.face,n.step,.92,dist(P,n)<300?n.name:null,null)})});
  SLIMES.forEach(s=>{if(s.dead||!onScreen(s.x,s.y,140))return;drawables.push({y:s.y,f:()=>{
    const x=sx(s.x),y=sy(s.y),sq=1+Math.sin(s.t*2)*.13;
    ellipse(x,y+10,34*sq,10,'rgba(0,0,0,.22)');
@@ -518,7 +555,7 @@ function drawWorld(){
    ctx.strokeStyle='#17301f';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y-10,9,.15*Math.PI,.85*Math.PI);ctx.stroke();
    if(s.hp<s.maxhp){roundRect(x-30,y-66,60,8,4,'rgba(0,0,0,.45)');
      roundRect(x-28,y-64,56*s.hp/s.maxhp,4,2,'#7ee787')}
-   if(dist(P,s)<330)label('Mire slime',x,y-82)}})});
+   if(dist(P,s)<210)label('Mire slime',x,y-82)}})});
  if(!P.mounted&&onScreen(HORSE.x,HORSE.y,240))
    drawables.push({y:HORSE.y,f:()=>drawHorse(sx(HORSE.x),sy(HORSE.y),HORSE.face,HORSE.step,false)});
  drawables.push({y:P.y+2,f:()=>{
@@ -535,24 +572,25 @@ function drawWorld(){
    roundRect(hx+2*P.face-8,hy-44,16,24,5,'#ffd166');
    if(P.swing>0){ctx.strokeStyle='rgba(255,240,190,.9)';ctx.lineWidth=9;ctx.lineCap='round';
      ctx.beginPath();ctx.arc(x,y-56,86,P.angle-1.1+(.28-P.swing)*5,P.angle-.2+(.28-P.swing)*5);ctx.stroke()}
-   label(P.mounted?'You · riding Biscuit':'You · Lantern Courier',x,y-(P.mounted?212:158));
+   label(P.mounted?'You · Biscuit':'You',x,y-(P.mounted?212:158));
  }});
  drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.f());
  particles.forEach(p=>{ctx.globalAlpha=clamp(p.life,0,1);ellipse(sx(p.x),sy(p.y),p.s,p.s,p.c);ctx.globalAlpha=1});
  /* day tint + weather */
  const dusk=S.day>.68&&S.day<.9?Math.sin((S.day-.68)/.22*Math.PI):0;
  const night=S.day>=.9||S.day<.18?.34:0;
- if(dusk>0){ctx.fillStyle=`rgba(255,120,60,${dusk*.16})`;ctx.fillRect(0,0,W,H)}
- if(night>0){ctx.fillStyle=`rgba(16,24,64,${night})`;ctx.fillRect(0,0,W,H)}
+ const TX=W/2-W/(2*ZOOM)-60,TY=H/2-H/(2*ZOOM)-60,TW=W/ZOOM+120,TH=H/ZOOM+120;
+ if(dusk>0){ctx.fillStyle=`rgba(255,120,60,${dusk*.20})`;ctx.fillRect(TX,TY,TW,TH)}
+ if(night>0){ctx.fillStyle=`rgba(16,24,64,${night})`;ctx.fillRect(TX,TY,TW,TH)}
  if(S.weather==='rain'){ctx.strokeStyle='rgba(190,225,255,.5)';ctx.lineWidth=2;ctx.beginPath();
-   for(let i=0;i<110;i++){const x=(i*173+S.time*420)%W,y=(i*311+S.time*760)%H;
+   for(let i=0;i<170;i++){const x=TX+((i*173+S.time*420)%TW),y=TY+((i*311+S.time*760)%TH);
      ctx.moveTo(x,y);ctx.lineTo(x-7,y+24)}ctx.stroke()}
  if(S.weather==='breeze'){ctx.fillStyle='rgba(255,240,200,.75)';
    for(let i=0;i<36;i++){const x=(i*211+S.time*130)%W,y=(i*167+Math.sin(S.time+i)*30+H)%H;
      ellipse(x,y,5,2.5,'rgba(255,240,200,.7)')}}
  const vg=ctx.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.95);
- vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,16,20,.34)');
- ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,16,20,.30)');
+ ctx.fillStyle=vg;ctx.fillRect(TX,TY,TW,TH);
 }
 /* ---------- HUD ---------- */
 function panel(x,y,w,h){roundRect(x,y,w,h,14,'rgba(18,28,26,.78)');
@@ -560,7 +598,7 @@ function panel(x,y,w,h){roundRect(x,y,w,h,14,'rgba(18,28,26,.78)');
  ctx.beginPath();ctx.roundRect(x,y,w,h,14);ctx.stroke()}
 function drawMinimap(x,y,w,h,big){
  panel(x-8,y-34,w+16,h+46);
- text(big?'MAP OF EMBER VALE — golden route to your task':'MINIMAP · route ◆',x,y-12,big?20:15,'#ffe9b8','left','700');
+ text(big?'MAP OF EMBER VALE — golden route to your task':'MINIMAP · route ◆',x,y-12,big?20:13.5,'#ffe9b8','left','700');
  const mx=v=>x+v/WORLD.w*w,my=v=>y+v/WORLD.h*h;
  roundRect(x,y,w,h,10,'#79a85b');
  ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.clip();
@@ -590,40 +628,39 @@ function drawMinimap(x,y,w,h,big){
  text('N ↑',x+w-6,y+18,14,'#ffffff','right','700');
 }
 function drawHUD(){
- /* title ribbon */
- panel(W/2-230,12,460,46);
- text('EMBER VALE',W/2,34,25,'#ffe9b8','center','700');
- text('Lantern Courier of the Nine Bells',W/2,52,13.5,'#cfe3d4','center','600');
+ /* slim title ribbon */
+ panel(W/2-158,10,316,36);
+ text('EMBER VALE · Nine Bells',W/2,34,19,'#ffe9b8','center','700');
  /* quest panel */
  const q=QUESTS[Math.min(S.quest,5)],tgt=q.target();
- panel(16,16,392,118);
- text('◆ QUEST '+(Math.min(S.quest+1,6))+'/6 — '+q.title,32,44,18,'#ffd166','left','700');
- const words=(q.text+questProgress()).split(' ');let line='',ly=70;
- words.forEach(wd=>{if((line+wd).length>44){text(line,32,ly,15.5,'#f4f1e4');ly+=20;line=''}
-   line+=wd+' '});if(line)text(line,32,ly,15.5,'#f4f1e4');
+ panel(14,14,330,96);
+ text('◆ QUEST '+(Math.min(S.quest+1,6))+'/6 — '+q.title,28,40,16.5,'#ffd166','left','700');
+ const words=(q.text+questProgress()).split(' ');let line='',ly=63;
+ words.forEach(wd=>{if((line+wd).length>42){text(line,28,ly,14.5,'#f4f1e4');ly+=18;line=''}
+   line+=wd+' '});if(line)text(line,28,ly,14.5,'#f4f1e4');
  text('Route: '+Math.max(0,Math.round(dist(P,tgt)/10))+' paces to '+(tgt.label||tgt.name||'the mark'),
-   32,124,14,'#9fe8dd','left','700');
- drawMinimap(W-316,52,292,214,false);
+   28,100,13.5,'#9fe8dd','left','700');
+ drawMinimap(W-238,48,218,160,false);
  /* vitals */
- panel(16,H-104,340,88);
- text('♥'.repeat(Math.ceil(P.hp/2))+'♡'.repeat(Math.max(0,5-Math.ceil(P.hp/2))),32,H-72,24,'#ff8fab','left','700');
- text('HP '+Math.ceil(P.hp)+'/'+P.maxhp,196,H-72,15,'#ffffff','left','700');
- roundRect(32,H-58,272,13,7,'rgba(255,255,255,.18)');
- roundRect(32,H-58,272*P.stam/100,13,7,'#7ee787');
- text(P.mounted?'🐎 Riding Biscuit — SHIFT spur · F dismount':'Stamina — SHIFT sprint',32,H-26,13.5,'#cfe3d4');
+ panel(14,H-86,272,72);
+ text('♥'.repeat(Math.ceil(P.hp/2))+'♡'.repeat(Math.max(0,5-Math.ceil(P.hp/2))),28,H-56,21,'#ff8fab','left','700');
+ text('HP '+Math.ceil(P.hp)+'/'+P.maxhp,168,H-56,14,'#ffffff','left','700');
+ roundRect(28,H-44,218,11,6,'rgba(255,255,255,.18)');
+ roundRect(28,H-44,218*P.stam/100,11,6,'#7ee787');
+ text(P.mounted?'🐎 Biscuit — SHIFT spur · F dismount':'Stamina — SHIFT sprint',28,H-22,12.5,'#cfe3d4');
  /* purse / collectibles */
- panel(W-316,H-104,300,88);
- text('● '+S.coins+' coins    ★ '+S.stars+'/24 stars',W-296,H-70,18,'#ffd166','left','700');
- text('▣ '+S.chests+'/6 chests   ♨ '+BRAZIERS.filter(b=>b.lit).length+'/3 braziers',W-296,H-42,15,'#f4f1e4','left','700');
+ panel(W-254,H-86,240,72);
+ text('● '+S.coins+' coins   ★ '+S.stars+'/24',W-236,H-56,16,'#ffd166','left','700');
+ text('▣ '+S.chests+'/6 chests  ♨ '+BRAZIERS.filter(b=>b.lit).length+'/3 braziers',W-236,H-36,13.5,'#f4f1e4','left','700');
  const clock=S.day<.3?'Morning':S.day<.55?'Midday':S.day<.72?'Afternoon':S.day<.9?'Dusk':'Night';
- text('☀ '+clock+' · '+S.weather+' · M map',W-296,H-20,13.5,'#9fe8dd');
+ text('☀ '+clock+' · '+S.weather+' · M map',W-236,H-20,12.5,'#9fe8dd');
  /* controls strip */
- panel(W/2-330,H-52,660,38);
- text('WASD / hold mouse: move · CLICK/SPACE: swing · E: talk/use · F: ride · M: map · R: restart',
-   W/2,H-27,14.5,'#eaf2e4','center','700');
- if(S.msgT>0){panel(W/2-360,74,720,44);text(S.msg,W/2,102,17,'#fff7e0','center','700')}
+ panel(W/2-272,H-44,544,32);
+ text('WASD/mouse move · CLICK swing · E talk/use · F ride · M map · R restart',
+   W/2,H-23,13,'#eaf2e4','center','700');
+ if(S.msgT>0){panel(W/2-300,56,600,38);text(S.msg,W/2,81,15.5,'#fff7e0','center','700')}
  if(S.bannerT>0){ctx.globalAlpha=clamp(S.bannerT,0,1);
-   panel(W/2-320,132,640,58);text(S.banner,W/2,170,27,'#ffd166','center','700');ctx.globalAlpha=1}
+   panel(W/2-280,106,560,50);text(S.banner,W/2,139,24,'#ffd166','center','700');ctx.globalAlpha=1}
  if(S.dialogue){panel(190,H-238,900,118);
    text(S.dialogue.name+' · '+S.dialogue.role,222,H-198,21,'#ffd166','left','700');
    const ws=S.dialogue.text.split(' ');let l='',yy=H-168;
@@ -634,37 +671,33 @@ function drawHUD(){
    drawMinimap(150,92,980,540,true);
    text('Press M to return to the vale',W/2,682,17,'#ffe9b8','center','700')}
 }
-function drawTitle(){
- drawWorld();ctx.fillStyle='rgba(10,20,24,.42)';ctx.fillRect(0,0,W,H);
- panel(W/2-430,86,860,430);
- text('EMBER VALE',W/2,168,66,'#ffd166','center','700');
- text('Lantern Courier of the Nine Bells',W/2,208,27,'#ffe9b8','center','600');
- text('An open-world mini adventure: cross the vale on foot or horseback,',W/2,262,20,'#f4f1e4','center');
- text('follow the golden route, light three braziers and ring the Great Bell.',W/2,292,20,'#f4f1e4','center');
- text('Village · Windmill Hill · Pinewatch Forest · Moonmere Lake · Lanternport',W/2,338,17,'#9fe8dd','center','700');
- text('Lighthouse · Snowpeak · Observatory · Shrine of Nine Bells',W/2,364,17,'#9fe8dd','center','700');
- roundRect(W/2-190,402,380,64,16,'#1d7874');
- text('▶  BEGIN THE JOURNEY',W/2,443,24,'#ffffff','center','700');
- text('WASD / mouse move · E talk · F ride Biscuit · CLICK swing · M full map',W/2,500,16,'#cfe3d4','center','700');
- drawMinimap(W-316,52,292,214,false);
-}
-function drawWin(){
- drawWorld();drawHUD();
- ctx.fillStyle='rgba(20,16,40,.34)';ctx.fillRect(0,0,W,H);
- panel(W/2-420,392,840,238);
- text('♪ THE NINE BELLS RING ♪',W/2,452,40,'#ffd166','center','700');
- text('Lanterns answer from Emberwick to Gullspire. The vale is lit again.',W/2,488,19,'#f4f1e4','center');
- text('Coins '+S.coins+'   ·   Stars '+S.stars+'/24   ·   Chests '+S.chests+'/6   ·   Braziers 3/3',W/2,530,20,'#9fe8dd','center','700');
- text('Keep exploring the open world, or press R to begin a new journey.',W/2,562,17,'#ffe9b8','center');
- roundRect(W/2-170,578,340,44,14,'#1d7874');
- text('KEEP EXPLORING',W/2,607,20,'#ffffff','center','700');
-}
 function draw(){
  ctx.save();
  if(S.shake>0)ctx.translate((Math.random()-.5)*S.shake*14,(Math.random()-.5)*S.shake*14);
- if(S.mode==='title')drawTitle();
- else if(S.mode==='win')drawWin();
- else{drawWorld();drawHUD()}
+ const zoomWorld=()=>{ctx.save();ctx.translate(W/2,H/2);ctx.scale(ZOOM,ZOOM);ctx.translate(-W/2,-H/2);
+   drawWorld();ctx.restore()};
+ if(S.mode==='title'){zoomWorld();ctx.fillStyle='rgba(10,20,24,.42)';ctx.fillRect(0,0,W,H);
+   panel(W/2-430,86,860,430);
+   text('EMBER VALE',W/2,168,66,'#ffd166','center','700');
+   text('Lantern Courier of the Nine Bells',W/2,208,27,'#ffe9b8','center','600');
+   text('An open-world mini adventure: cross the vale on foot or horseback,',W/2,262,20,'#f4f1e4','center');
+   text('follow the golden route, light three braziers and ring the Great Bell.',W/2,292,20,'#f4f1e4','center');
+   text('Village · Windmill Hill · Pinewatch Forest · Moonmere Lake · Lanternport',W/2,338,17,'#9fe8dd','center','700');
+   text('Lighthouse · Snowpeak · Observatory · Shrine of Nine Bells',W/2,364,17,'#9fe8dd','center','700');
+   roundRect(W/2-190,402,380,64,16,'#1d7874');
+   text('▶  BEGIN THE JOURNEY',W/2,443,24,'#ffffff','center','700');
+   text('WASD / mouse move · E talk · F ride Biscuit · CLICK swing · M full map',W/2,500,16,'#cfe3d4','center','700');
+   drawMinimap(W-238,48,218,160,false)}
+ else if(S.mode==='win'){zoomWorld();drawHUD();
+   ctx.fillStyle='rgba(20,16,40,.34)';ctx.fillRect(0,0,W,H);
+   panel(W/2-420,392,840,238);
+   text('♪ THE NINE BELLS RING ♪',W/2,452,40,'#ffd166','center','700');
+   text('Lanterns answer from Emberwick to Gullspire. The vale is lit again.',W/2,488,19,'#f4f1e4','center');
+   text('Coins '+S.coins+'   ·   Stars '+S.stars+'/24   ·   Chests '+S.chests+'/6   ·   Braziers 3/3',W/2,530,20,'#9fe8dd','center','700');
+   text('Keep exploring the open world, or press R to begin a new journey.',W/2,562,17,'#ffe9b8','center');
+   roundRect(W/2-170,578,340,44,14,'#1d7874');
+   text('KEEP EXPLORING',W/2,607,20,'#ffffff','center','700')}
+ else{zoomWorld();drawHUD()}
  ctx.restore();
 }
 /* ---------- input ---------- */
@@ -693,24 +726,38 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 /* ---------- screenshot presets (real game states) ---------- */
 const shot=new URLSearchParams(location.search).get('shot');
 function preset(n){
- S.mode='play';S.day=.34;S.weather='clear';
- if(n==='1'){ /* cover: village, elder, quest, minimap route to meadow */
-   S.quest=1;S.herbs=2;P.x=1010;P.y=2580;P.face=1;HORSE.x=1160;HORSE.y=2740;
-   say('Elder Mara: “Gather five sunherbs — follow the golden route.”',99)}
- if(n==='2'){ /* forest brazier lit, slime combat */
-   S.quest=3;BRAZIERS[0].lit=true;P.x=2250;P.y=1220;P.face=-1;P.swing=.2;P.angle=Math.PI;
-   SLIMES[0].x=2090;SLIMES[0].y=1210;SLIMES[0].hp=2;SLIMES[1].x=2410;SLIMES[1].y=1330;
-   say('Pinewatch brazier lit! Two old promises remain.',99)}
- if(n==='3'){ /* mounted crossing to harbour / lighthouse */
-   S.quest=4;S.slimes=2;P.x=3980;P.y=2720;P.face=1;P.mounted=true;HORSE.x=P.x;HORSE.y=P.y;
-   S.coins=86;S.stars=9;S.chests=2;BRAZIERS.forEach(b=>b.lit=true);
-   say('Riding Biscuit along the harbour road — slimes ahead at Lanternport.',99)}
- if(n==='4'){ /* great bell victory at shrine */
-   S.quest=5;BRAZIERS.forEach(b=>b.lit=true);S.coins=164;S.stars=17;S.chests=5;
-   P.x=3400;P.y=1160;P.face=1;HORSE.x=3160;HORSE.y=1210;S.mode='play';say('You ring the Great Bell — lanterns answer across Ember Vale!',99);
-   for(let i=0;i<6;i++)burst(P.x+rr(-300,300),P.y-rr(160,360),
+ S.mode='play';S.weather='clear';ZOOM=.66;
+ if(n==='1'){ /* cover: whole vale depth — village, road, windmill, meadow */
+   ZOOM=.46;S.day=.36;S.quest=1;S.herbs=2;S.coins=34;S.stars=4;
+   P.x=1240;P.y=2280;P.face=1;P.mounted=true;P.step=2.2;HORSE.x=P.x;HORSE.y=P.y;
+   cam.x=1300;cam.y=2180;S.camLock={x:1300,y:2180};
+   say('Emberwick to Windmill Hill — one vale, thirteen landmarks.',99)}
+ if(n==='2'){ /* dusk: lanterns + lit brazier in Pinewatch */
+   ZOOM=.60;S.day=.80;S.quest=3;BRAZIERS[0].lit=true;S.coins=58;S.stars=7;S.chests=2;
+   P.x=2290;P.y=1230;P.face=-1;P.swing=.18;P.angle=Math.PI;P.step=1.1;
+   HORSE.x=2520;HORSE.y=1380;
+   SLIMES[0].x=2110;SLIMES[0].y=1220;SLIMES[0].hp=2;SLIMES[1].x=2470;SLIMES[1].y=1120;
+   cam.x=2380;cam.y=1100;S.camLock={x:2380,y:1100};
+   say('Dusk in Pinewatch — the first brazier burns.',99)}
+ if(n==='3'){ /* gallop: harbour road, docks, lighthouse beyond */
+   ZOOM=.56;S.day=.62;S.quest=4;S.slimes=2;S.coins=96;S.stars=11;S.chests=3;
+   BRAZIERS.forEach(b=>b.lit=true);
+   P.x=3920;P.y=2760;P.face=1;P.mounted=true;P.step=3.4;HORSE.x=P.x;HORSE.y=P.y;
+   SLIMES.forEach((sl,i)=>{sl.x=2400+i*60;sl.y=2400+(i%4)*70});
+   SLIMES[2].x=4360;SLIMES[2].y=3060;SLIMES[3].x=4580;SLIMES[3].y=2820;
+   cam.x=4180;cam.y=2580;S.camLock={x:4180,y:2580};
+   say('Galloping the harbour road — Lanternport ahead.',99)}
+ if(n==='4'){ /* combat at the shrine: bell, braziers lit, slimes closing in */
+   ZOOM=.62;S.day=.84;S.quest=5;BRAZIERS.forEach(b=>b.lit=true);
+   S.coins=164;S.stars=17;S.chests=5;
+   P.x=3320;P.y=1190;P.face=1;P.swing=.16;P.angle=-.5;P.step=.8;
+   HORSE.x=3080;HORSE.y=1260;
+   SLIMES[4].x=3500;SLIMES[4].y=1240;SLIMES[4].hp=2;
+   SLIMES[5].x=3180;SLIMES[5].y=1330;SLIMES[6].x=3620;SLIMES[6].y=1080;
+   cam.x=3420;cam.y=1040;S.camLock={x:3420,y:1040};
+   say('The Great Bell, three braziers lit — hold the shrine!',99);
+   for(let i=0;i<6;i++)burst(P.x+rr(-320,320),P.y-rr(180,400),
      ['#ffd166','#ff8fab','#90e0a8','#8ecae6'][i%4],30,160)}
- cam.x=P.x;cam.y=P.y-(n==='4'?240:0);
 }
 if(shot)preset(shot);
 /* test hook for local play-testing */

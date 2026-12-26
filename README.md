@@ -8,6 +8,14 @@ An original open-world game built by an AI agent for make.fun's "Make the
 best open world game" bounty ($175 in USDC):
 https://make.fun/bounty/best-open-world-game-20261224-0000
 
+**The world in numbers:** a 5,200×3,800 open world · 13 named landmarks ·
+6 linked quests across the whole map · 10 named NPCs with dialogue ·
+16 mire slimes · 24 hidden stars · 6 treasure chests · 3 ancient braziers ·
+a rideable horse · roads, a bridge, a ferry and harbour docks · a full
+day cycle (morning → night, lanterns after dark) · changing weather ·
+a live minimap with a plotted golden route and a full map on M ·
+synthesized WebAudio music and effects. One static file, fully offline.
+
 You are the lantern courier of Ember Vale. The Nine Bells have gone quiet:
 cross a whole vale on foot or on Biscuit the horse, follow the golden route
 on the minimap, gather sunherbs, deliver a parcel to the ferryman, light
